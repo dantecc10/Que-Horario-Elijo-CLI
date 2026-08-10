@@ -330,13 +330,12 @@ def construir_vista_semanal(resultado):
             if ev["inicio"] < fin and ev["fin"] > ini:
                 cells[ev["dia"]].append(ev)
 
-        if any(cells[d] for d in dias_orden):
-            rows.append(
-                {
-                    "slot": f"{ini.strftime('%H:%M')} - {fin.strftime('%H:%M')}",
-                    "cells": cells,
-                }
-            )
+        rows.append(
+            {
+                "slot": f"{ini.strftime('%H:%M')} - {fin.strftime('%H:%M')}",
+                "cells": cells,
+            }
+        )
 
     return {"dias": dias_orden, "labels": dias_label, "rows": rows}
 
