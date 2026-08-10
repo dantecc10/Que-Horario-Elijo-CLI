@@ -277,7 +277,8 @@ def construir_vista_semanal(resultado):
     }
 
     eventos = []
-    marcas_tiempo = set()
+    hora_min = None
+    hora_max = None
     for idx, opcion in enumerate(resultado["combinacion"]):
         materia = resultado["materias"][idx]
         for h in opcion["horarios"]:
@@ -286,8 +287,10 @@ def construir_vista_semanal(resultado):
             dia = h.get("dia")
             if not (inicio and fin and dia in dias_label):
                 continue
-            marcas_tiempo.add(inicio)
-            marcas_tiempo.add(fin)
+            if hora_min is None or inicio < hora_min:
+                hora_min = inicio
+            if hora_max is None or fin > hora_max:
+                hora_max = fin
             eventos.append(
                 {
                     "dia": dia,
@@ -300,34 +303,20 @@ def construir_vista_semanal(resultado):
                 }
             )
 
-    cortes = sorted(marcas_tiempo)
-    if len(cortes) < 2:
+    if hora_min is None or hora_max is None:
         return {"dias": dias_orden, "labels": dias_label, "rows": []}
 
-    def _normalizar_corte(t):
-        if t.minute == 59:
-            h = t.hour + 1
-            return time(h, 0) if h < 24 else time(23, 59)
-        return t
-
-    cortes_norm = []
-    for t in cortes:
-        nt = _normalizar_corte(t)
-        if not cortes_norm or cortes_norm[-1] != nt:
-            cortes_norm.append(nt)
-    cortes = cortes_norm
+    primer_hora = hora_min.hour
+    ultima_hora = hora_max.hour if hora_max.minute == 0 else hora_max.hour + 1
 
     rows = []
-    for i in range(len(cortes) - 1):
-        ini = cortes[i]
-        fin = cortes[i + 1]
-        # Saltar slots menores a 5 minutos (artefactos por redondeos en horarios FCFM/PAL)
-        if (datetime.combine(datetime.today(), fin) - datetime.combine(datetime.today(), ini)).total_seconds() < 300:
-            continue
+    for h in range(primer_hora, ultima_hora):
+        ini = time(h, 0)
+        fin = time(h, 59)
         cells = {d: [] for d in dias_orden}
 
         for ev in eventos:
-            if ev["inicio"] < fin and ev["fin"] > ini:
+            if ev["inicio"] <= fin and ev["fin"] > ini:
                 cells[ev["dia"]].append(ev)
 
         rows.append(
